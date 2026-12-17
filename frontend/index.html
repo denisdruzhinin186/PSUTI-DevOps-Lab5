@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <title>Подбор события</title>
+  <style>
+    body { font-family: sans-serif; max-width: 600px; margin: 20px auto; }
+    label { display: block; margin-bottom: 10px; }
+  </style>
+</head>
+<body>
+  <h1>Подбор события для компании</h1>
+
+  <form id="form">
+    <label>Число участников: <input id="people" type="number" min="1" required></label>
+    <label>Возраст самого младшего: <input id="age" type="number" min="0" max="150" required></label>
+    <label>Общий бюджет, ₽: <input id="budget" type="number" min="0" required></label>
+    <button>Подобрать</button>
+  </form>
+
+  <div id="result"></div>
+
+  <script>
+    const result = document.getElementById('result');
+
+    document.getElementById('form').onsubmit = async (e) => {
+      e.preventDefault(); // чтобы страница не перезагружалась
+
+      const people = Number(document.getElementById('people').value);
+      const age = document.getElementById('age').value;
+      const budget = Number(document.getElementById('budget').value);
+      const price = Math.floor(budget / people); // максимум за один билет
+
+      const url = `/api/v1/events?status=published&tickets_min=${people}` +
+                  `&age_max=${age}&price_max=${price}&include=venue&page_size=100`;
+
+      const response = await fetch(url);
+      if (!response.ok) {
+        result.textContent = 'Ошибка сервера: ' + response.status;
+        return;
+      }
+      const json = await response.json();
+
+      result.textContent = json.data.length ? '' : 'Ничего не найдено';
+
+      for (const event of json.data) {
+        const p = document.createElement('p');
+        p.textContent = `${event.title} | ${new Date(event.starts_at).toLocaleString('ru-RU')} | ` +
+                        `${event.venue.name} | ${event.age_rating}+ | ` +
+                        `билет ${event.price_rub} ₽, на всех ${event.price_rub * people} ₽`;
+        result.appendChild(p);
+      }
+    };
+  </script>
+</body>
+</html>
